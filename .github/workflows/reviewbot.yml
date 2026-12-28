@@ -1,0 +1,33 @@
+name: is-not.cool reviewbot
+
+on:
+  workflow_run:
+    workflows: ["Validation", "Check"]
+    types: [completed]
+
+jobs:
+  review:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: .github/scripts
+        run: npm install
+
+      - name: Run reviewbot
+        env:
+          INPUT_GITHUB-TOKEN: ${{ steps.app-token.outputs.token }}
+        run: node .github/scripts/reviewbot.mjs
